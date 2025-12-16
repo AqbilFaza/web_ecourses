@@ -1,0 +1,791 @@
+//login.php
+<?php
+session_start();
+?>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Form Login & Register</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.1/dist/css/bootstrap.min.css">
+    <style>
+        body {
+            height: 100vh;
+            background: linear-gradient(135deg, #e91e63, #9c27b0);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .card {
+            border-radius: 20px;
+            box-shadow: 0px 5px 15px rgba(0,0,0,0.2);
+        }
+        .nav-tabs .nav-link.active {
+            background: linear-gradient(135deg, #9c27b0, #e91e63);
+            color: #fff !important;
+            border-radius: 20px;
+        }
+        .btn-custom {
+            background: linear-gradient(135deg, #e91e63, #9c27b0);
+            color: #fff;
+            border-radius: 10px;
+        }
+        small.text-danger {
+            display: block;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card p-4" style="width: 380px;">
+    <h3 class="text-center mb-4">Form Login</h3>
+    <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item">
+            <a class="nav-link active" data-toggle="tab" href="#login">Login</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-toggle="tab" href="#register">Registrasi</a>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- LOGIN -->
+        <div id="login" class="tab-pane fade show active">
+            <form id="loginForm" method="post" novalidate>
+                <div class="form-group">
+                    <input type="email" id="login_email" name="email" class="form-control" placeholder="Masukan Email">
+                    <small id="error_login_email" class="text-danger"></small>
+                </div>
+                <div class="form-group">
+                    <input type="password" id="login_password" name="password" class="form-control" placeholder="Masukan Password">
+                    <small id="error_login_password" class="text-danger"></small>
+                </div>
+                <p><a href="#">Lupa password?</a></p>
+                <button type="submit" class="btn btn-custom btn-block">Login</button>
+            </form>
+        </div>
+
+
+        <!-- REGISTER -->
+        <div id="register" class="tab-pane fade">
+            <form id="registerForm" action="proses_register.php" method="post" novalidate>
+                <div class="form-group">
+                    <input type="text" id="nama" name="nama" class="form-control" placeholder="Masukan Nama Lengkap">
+                    <small id="error_nama" class="text-danger"></small>
+                </div>
+                <div class="form-group">
+                    <input type="email" id="email" name="email" class="form-control" placeholder="Masukan Email">
+                    <small id="error_email" class="text-danger"></small>
+                </div>
+                <div class="form-group">
+                    <input type="password" id="password" name="password" class="form-control" placeholder="Masukan Password">
+                    <small id="error_password" class="text-danger"></small>
+                </div>
+                <button type="submit" class="btn btn-custom btn-block">Daftar</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.1/dist/js/bootstrap.bundle.min.js"></script>
+
+<!--  VALIDASI REAL-TIME + AJAX CEK EMAIL -->
+<script>
+$(document).ready(function() {
+    const nama = $("#nama");
+    const email = $("#email");
+    const password = $("#password");
+
+    const errorNama = $("#error_nama");
+    const errorEmail = $("#error_email");
+    const errorPassword = $("#error_password");
+
+    // Fungsi validasi individual
+    function validateNama() {
+        if (nama.val().trim() === "") {
+            errorNama.text("Nama wajib diisi.");
+            return false;
+        }
+        errorNama.text("");
+        return true;
+    }
+
+    function validateEmail() {
+        const value = email.val().trim();
+        if (value === "") {
+            errorEmail.text("Email wajib diisi.");
+            return false;
+        }
+        const emailPattern = /^[^ ]+@[^ ]+\.[a-z]{2,3}$/;
+        if (!emailPattern.test(value)) {
+            errorEmail.text("Format email tidak valid.");
+            return false;
+        }
+
+        // Cek email sudah terdaftar via AJAX
+        $.ajax({
+            url: "cek_email.php",
+            method: "POST",
+            data: { email: value },
+            success: function(response) {
+                if (response === "exists") {
+                    errorEmail.text("Email sudah terdaftar.");
+                } else {
+                    if (errorEmail.text() === "Email sudah terdaftar.") {
+                        errorEmail.text("");
+                    }
+                }
+            }
+        });
+        return true;
+    }
+
+    function validatePassword() {
+        const value = password.val().trim();
+        if (value === "") {
+            errorPassword.text("Password wajib diisi.");
+            return false;
+        }
+        if (value.length < 8) {
+            errorPassword.text("Password minimal 8 karakter.");
+            return false;
+        }
+        if (!/[A-Za-z]/.test(value) || !/[0-9]/.test(value)) {
+            errorPassword.text("Password harus mengandung huruf dan angka.");
+            return false;
+        }
+        errorPassword.text("");
+        return true;
+    }
+
+    // Real-time validation
+    nama.on("input", validateNama);
+    email.on("input", validateEmail);
+    password.on("input", validatePassword);
+
+    // Cegah submit jika ada error
+    $("#registerForm").on("submit", function(e) {
+        let valid = true;
+        if (!validateNama()) valid = false;
+        if (!validateEmail()) valid = false;
+        if (!validatePassword()) valid = false;
+
+        if (errorEmail.text() === "Email sudah terdaftar.") valid = false;
+
+        if (!valid) e.preventDefault();
+    });
+});
+</script>
+
+<script>
+$(document).ready(function() {
+    // === LOGIN VALIDATION ===
+    const loginEmail = $("#login_email");
+    const loginPassword = $("#login_password");
+    const errorEmailLogin = $("#error_login_email");
+    const errorPassLogin = $("#error_login_password");
+
+    // Ketika form login dikirim
+    $("#loginForm").on("submit", function(e) {
+        e.preventDefault(); // cegah reload
+
+        let email = loginEmail.val().trim();
+        let password = loginPassword.val().trim();
+        let valid = true;
+
+        // Validasi dasar
+        if (email === "") {
+            errorEmailLogin.text("Email wajib diisi.");
+            valid = false;
+        } else {
+            errorEmailLogin.text("");
+        }
+
+        if (password === "") {
+            errorPassLogin.text("Password wajib diisi.");
+            valid = false;
+        } else {
+            errorPassLogin.text("");
+        }
+
+        if (!valid) return;
+
+        // Kirim ke cek_login.php pakai AJAX
+        $.ajax({
+            url: "cek_login.php",
+            method: "POST",
+            data: { email: email, password: password },
+            dataType: "json",
+            success: function(response) {
+                if (response.status === "success") {
+                    //  Redirect ke index.php
+                    window.location.href = "index.php";
+                } else if (response.status === "email_not_found") {
+                    errorEmailLogin.text("Email tidak ditemukan.");
+                    errorPassLogin.text("");
+                } else if (response.status === "wrong_password") {
+                    errorPassLogin.text("Password salah.");
+                    errorEmailLogin.text("");
+                } else if (response.status === "account_not_found") {
+                    errorEmailLogin.text("Akun tidak ditemukan.");
+                    errorPassLogin.text("");
+                }
+            },
+            error: function() {
+                alert("Terjadi kesalahan server.");
+            }
+        });
+    });
+});
+</script>
+
+
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+//proses_login.php
+<?php
+session_start();
+include "koneksi.php";
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $email = htmlspecialchars($_POST['email']);
+    $password = $_POST['password'];
+
+    $sql = "SELECT * FROM users WHERE email='$email'";
+    $result = mysqli_query($kon, $sql);
+
+    if (mysqli_num_rows($result) > 0) {
+        $user = mysqli_fetch_assoc($result);
+        if (password_verify($password, $user['password'])) {
+            $_SESSION['user_id'] = $user['id'];
+            $_SESSION['nama'] = $user['nama'];
+            header("Location: index.php");
+        } else {
+            echo "Password salah!";
+        }
+    } else {
+        echo "Email tidak ditemukan!";
+    }
+}
+?>
+
+
+
+
+
+
+
+
+
+
+
+
+
+//cek_login.php
+<?php
+session_start();
+include "koneksi.php";
+
+header('Content-Type: application/json');
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $email = htmlspecialchars($_POST['email']);
+    $password = $_POST['password'];
+
+    if (empty($email) || empty($password)) {
+        echo json_encode(["status" => "account_not_found"]);
+        exit;
+    }
+
+    $sql = "SELECT * FROM users WHERE email='$email'";
+    $result = mysqli_query($kon, $sql);
+
+    if (mysqli_num_rows($result) > 0) {
+        $user = mysqli_fetch_assoc($result);
+        if (password_verify($password, $user['password'])) {
+            $_SESSION['user_id'] = $user['id'];
+            $_SESSION['nama'] = $user['nama'];
+            echo json_encode(["status" => "success"]);
+        } else {
+            echo json_encode(["status" => "wrong_password"]);
+        }
+    } else {
+        echo json_encode(["status" => "email_not_found"]);
+    }
+}
+?>
+
+
+
+
+
+
+//proses_register.php
+<?php
+include "koneksi.php";
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    // Tangkap input dan sanitasi
+    $nama = htmlspecialchars(trim($_POST['nama']));
+    $email = htmlspecialchars(trim($_POST['email']));
+    $password = trim($_POST['password']);
+
+    // ======== VALIDASI INPUT ========
+    $errors = [];
+
+    // Validasi format email
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $errors[] = "Format email tidak valid.";
+    }
+
+    // Validasi password minimal 8 karakter dan kombinasi huruf + angka
+    if (strlen($password) < 8) {
+        $errors[] = "Password minimal 8 karakter.";
+    } elseif (!preg_match('/[A-Za-z]/', $password) || !preg_match('/[0-9]/', $password)) {
+        $errors[] = "Password harus mengandung huruf dan angka.";
+    }
+
+    // Cek apakah email sudah terdaftar
+    $cek_email = mysqli_query($kon, "SELECT * FROM users WHERE email='$email'");
+    if (mysqli_num_rows($cek_email) > 0) {
+        $errors[] = "Email sudah terdaftar.";
+    }
+
+    // Jika ada error → tampilkan alert JS biasa (biar langsung balik ke form)
+    if (!empty($errors)) {
+        echo "<script>alert('" . implode("\\n", $errors) . "'); window.history.back();</script>";
+        exit;
+    }
+
+    // ======== SIMPAN KE DATABASE ========
+    $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+    $sql = "INSERT INTO users (nama, email, password) VALUES ('$nama','$email','$hashed_password')";
+
+    if (mysqli_query($kon, $sql)) {
+        // Tampilkan modal Bootstrap sukses
+        ?>
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+            <meta charset="UTF-8">
+            <title>Pendaftaran Berhasil</title>
+            <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.1/dist/css/bootstrap.min.css">
+            <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+            <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.1/dist/js/bootstrap.bundle.min.js"></script>
+        </head>
+        <body style="background-color: #f8f9fa;">
+        
+        <!-- Modal -->
+        <div class="modal fade show" id="successModal" tabindex="-1" role="dialog" aria-labelledby="successModalLabel" style="display:block;" aria-modal="true">
+            <div class="modal-dialog modal-dialog-centered" role="document">
+                <div class="modal-content text-center p-4">
+                    <div class="modal-body">
+                        <h4 class="text-success mb-3">🎉 Pendaftaran Berhasil!</h4>
+                        <p>Anda akan diarahkan ke halaman login dalam <span id="countdown">3</span> detik...</p>
+                        <a href="login.php" class="btn btn-success mt-2">Ke Halaman Login Sekarang</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            // Countdown 3 detik sebelum redirect
+            let seconds = 3;
+            let countdownEl = document.getElementById('countdown');
+            let timer = setInterval(() => {
+                seconds--;
+                countdownEl.textContent = seconds;
+                if (seconds <= 0) {
+                    clearInterval(timer);
+                    window.location.href = 'login.php';
+                }
+            }, 1000);
+        </script>
+        </body>
+        </html>
+        <?php
+        exit;
+    } else {
+        echo "<script>alert('Terjadi kesalahan saat menyimpan data!'); window.history.back();</script>";
+    }
+}
+?>
+
+
+
+
+
+
+//cek_email.php
+<?php
+include "koneksi.php";
+
+if (isset($_POST['email'])) {
+    $email = mysqli_real_escape_string($kon, $_POST['email']);
+    $query = mysqli_query($kon, "SELECT * FROM users WHERE email='$email'");
+    if (mysqli_num_rows($query) > 0) {
+        echo "exists";
+    } else {
+        echo "available";
+    }
+}
+?>
+
+
+
+
+
+
+//index.php
+<?php
+session_start();
+if (!isset($_SESSION['user_id'])) {
+    header("Location: login.php");
+    exit;
+}
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.1/dist/css/bootstrap.min.css">
+    <title>Ecourses</title>
+    <style>
+        .navbar-custom {
+            background: linear-gradient(135deg, #e91e63, #9c27b0);
+        }
+        .btn-tambah {
+            background-color: #9c27b0;
+            color: #fff;
+        }
+        .btn-tambah:hover {
+            background-color: #7b1fa2;
+            color: #fff;
+        }
+        .table thead {
+            background-color: #e91e63;
+            color: #fff;
+        }
+        .table tbody tr {
+            background-color: #ffffffff;
+            color: #000000ff;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom">
+        <span class="navbar-brand mb-0 h1">ECOURSES</span>
+        <div class="ml-auto">
+            <a href="logout.php" class="btn btn-light btn-sm">Keluar</a>
+        </div>
+    </nav>
+
+<div class="container">
+    <br>
+    <h4 class="text-center">DAFTAR PESERTA KURSUS</h4>
+<?php
+    include "koneksi.php";
+
+    if (isset($_GET['id_peserta'])) {
+        $id_peserta=htmlspecialchars($_GET["id_peserta"]);
+
+        $sql="delete from peserta where id_peserta='$id_peserta' ";
+        $hasil=mysqli_query($kon,$sql);
+
+        if ($hasil) {
+            header("Location:index.php");
+        } else {
+            echo "<div class='alert alert-danger'> Data Gagal dihapus.</div>";
+        }
+    }
+?>
+
+<table class="my-3 table table-bordered">
+    <thead>
+        <tr>           
+            <th>No</th>
+            <th>Nama</th>
+            <th>Sekolah</th>
+            <th>Jurusan</th>
+            <th>No Hp</th>
+            <th>Alamat</th>
+            <th>Foto Kartu Identitas</th>
+            <th colspan='2'>Aksi</th>
+        </tr>
+    </thead>
+
+    <?php
+    $sql="select * from peserta order by id_peserta asc";
+    $hasil=mysqli_query($kon,$sql);
+    $no=0;
+    while ($data = mysqli_fetch_array($hasil)) {
+        $no++;
+    ?>
+    <tbody>
+        <tr>
+            <td><?php echo $no;?></td>
+            <td><?php echo $data["nama"]; ?></td>
+            <td><?php echo $data["sekolah"]; ?></td>
+            <td><?php echo $data["jurusan"]; ?></td>
+            <td><?php echo $data["no_hp"]; ?></td>
+            <td><?php echo $data["alamat"]; ?></td>
+            <td>
+                <?php if (!empty($data["foto"])): ?>
+                    <img src="uploads/<?php echo $data["foto"]; ?>" width="80" height="50">
+                <?php else: ?>
+                    <span class="text-muted">Belum ada foto</span>
+                <?php endif; ?>
+            </td>
+            <td>
+                <a href="update.php?id_peserta=<?php echo htmlspecialchars($data['id_peserta']); ?>" class="btn btn-warning btn-sm" role="button">Update</a>
+                <a href="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]);?>?id_peserta=<?php echo $data['id_peserta']; ?>" class="btn btn-danger btn-sm" role="button">Delete</a>
+            </td>
+        </tr>
+    </tbody>
+    <?php
+    }
+    ?>
+</table>
+<a href="create.php" class="btn btn-tambah" role="button">Tambah Data</a>
+</div>
+</body>
+</html>
+
+
+
+
+
+
+
+//create.php
+<?php
+include "koneksi.php";
+
+// Mode API untuk Postman: tambahkan ?api=1
+$is_api = isset($_GET['api']) && $_GET['api'] == "1";
+
+// Inisialisasi variabel agar tidak undefined
+$error_nama = $error_sekolah = $error_jurusan = $error_no_hp = $error_alamat = $error_foto = "";
+$nama = $sekolah = $jurusan = $no_hp = $alamat = "";
+$foto = "";
+
+// Fungsi sanitasi
+function input($data) {
+    return htmlspecialchars(trim($data), ENT_QUOTES);
+}
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+
+    $nama = input($_POST["nama"] ?? "");
+    $sekolah = input($_POST["sekolah"] ?? "");
+    $jurusan = input($_POST["jurusan"] ?? "");
+    $no_hp = input($_POST["no_hp"] ?? "");
+    $alamat = input($_POST["alamat"] ?? "");
+
+    $errors = [];
+
+    // Validasi server-side
+    if ($nama == "") $errors["nama"] = $error_nama = "Nama wajib diisi";
+    if ($sekolah == "") $errors["sekolah"] = $error_sekolah = "Sekolah wajib diisi";
+    if ($jurusan == "") $errors["jurusan"] = $error_jurusan = "Jurusan wajib diisi";
+    if ($alamat == "") $errors["alamat"] = $error_alamat = "Alamat wajib diisi";
+
+    // Validasi nomor HP
+    if ($no_hp == "") {
+        $errors["no_hp"] = $error_no_hp = "No HP wajib diisi";
+    } elseif (!preg_match("/^[0-9]+$/", $no_hp)) {
+        $errors["no_hp"] = $error_no_hp = "No HP hanya boleh angka";
+    } elseif (strlen($no_hp) < 10) {
+        $errors["no_hp"] = $error_no_hp = "Minimal 10 digit";
+    } elseif (strlen($no_hp) > 13) {
+        $errors["no_hp"] = $error_no_hp = "Maksimal 13 digit";
+    }
+
+    // Validasi Foto
+    if (!isset($_FILES["foto"]) || $_FILES["foto"]["error"] !== UPLOAD_ERR_OK) {
+        $errors["foto"] = $error_foto = "Foto wajib diupload";
+    } else {
+        // Upload foto
+        $target_dir = "uploads/";
+        if (!is_dir($target_dir)) mkdir($target_dir, 0777, true);
+
+        $safe_name = time() . "_" . preg_replace('/[^A-Za-z0-9\-_\.]/', '_', basename($_FILES["foto"]["name"]));
+        $target_file = $target_dir . $safe_name;
+
+        if (move_uploaded_file($_FILES["foto"]["tmp_name"], $target_file)) {
+            $foto = $safe_name;
+        } else {
+            $errors["foto"] = $error_foto = "Gagal upload file";
+        }
+    }
+
+    // =======================
+    // MODE API (POSTMAN)
+    // =======================
+    if ($is_api) {
+        header("Content-Type: application/json");
+
+        if (!empty($errors)) {
+            echo json_encode([
+                "status" => "error",
+                "errors" => $errors
+            ]);
+            exit;
+        }
+
+        // Masukkan data
+        $sql = "INSERT INTO peserta (nama, sekolah, jurusan, no_hp, alamat, foto)
+                VALUES ('$nama', '$sekolah', '$jurusan', '$no_hp', '$alamat', '$foto')";
+        mysqli_query($kon, $sql);
+
+        echo json_encode([
+            "status" => "success",
+            "message" => "Data berhasil disimpan"
+        ]);
+        exit;
+    }
+
+    // =======================
+    // MODE BROWSER
+    // =======================
+    if (empty($errors)) {
+        $sql = "INSERT INTO peserta (nama, sekolah, jurusan, no_hp, alamat, foto)
+                VALUES ('$nama', '$sekolah', '$jurusan', '$no_hp', '$alamat', '$foto')";
+        mysqli_query($kon, $sql);
+
+        header("Location: index.php");
+        exit;
+    }
+}
+
+?>
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Form Pendaftaran Peserta</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.1/dist/css/bootstrap.min.css">
+</head>
+<body>
+<div class="container mt-3">
+
+    <h2>Input Data Peserta</h2>
+
+    <form id="formPendaftaran" method="post" enctype="multipart/form-data" novalidate>
+
+        <div class="form-group">
+            <label>Nama:</label>
+            <input type="text" id="nama" name="nama" class="form-control" value="<?= $nama ?>">
+            <small class="text-danger" id="err_nama"><?= $error_nama ?></small>
+        </div>
+
+        <div class="form-group">
+            <label>Sekolah:</label>
+            <input type="text" id="sekolah" name="sekolah" class="form-control" value="<?= $sekolah ?>">
+            <small class="text-danger" id="err_sekolah"><?= $error_sekolah ?></small>
+        </div>
+
+        <div class="form-group">
+            <label>Jurusan:</label>
+            <select id="jurusan" name="jurusan" class="form-control">
+                <option value="">-- Pilih Jurusan --</option>
+                <option value="IPA" <?= ($jurusan=="IPA"?"selected":"") ?>>IPA</option>
+                <option value="IPS" <?= ($jurusan=="IPS"?"selected":"") ?>>IPS</option>
+            </select>
+            <small class="text-danger" id="err_jurusan"><?= $error_jurusan ?></small>
+        </div>
+
+        <div class="form-group">
+            <label>No HP:</label>
+            <input type="text" id="no_hp" name="no_hp" class="form-control" value="<?= $no_hp ?>">
+            <small class="text-danger" id="err_no_hp"><?= $error_no_hp ?></small>
+        </div>
+
+        <div class="form-group">
+            <label>Alamat:</label>
+            <textarea id="alamat" name="alamat" class="form-control"><?= $alamat ?></textarea>
+            <small class="text-danger" id="err_alamat"><?= $error_alamat ?></small>
+        </div>
+
+        <div class="form-group">
+            <label>Upload Foto:</label>
+            <input type="file" id="foto" name="foto" class="form-control">
+            <small class="text-danger" id="err_foto"><?= $error_foto ?></small>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Submit</button>
+    </form>
+
+</div>
+
+<!-- ========================= -->
+<!-- VALIDASI REAL-TIME BROWSER -->
+<!-- ========================= -->
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+
+    function showError(id, msg) {
+        document.getElementById(id).textContent = msg;
+    }
+
+    // Validasi per field
+    function validateNama() {
+        const val = nama.value.trim();
+        showError("err_nama", val === "" ? "Nama wajib diisi" : "");
+    }
+
+    function validateSekolah() {
+        const val = sekolah.value.trim();
+        showError("err_sekolah", val === "" ? "Sekolah wajib diisi" : "");
+    }
+
+    function validateJurusan() {
+        const val = jurusan.value;
+        showError("err_jurusan", val === "" ? "Jurusan wajib dipilih" : "");
+    }
+
+    function validateNoHp() {
+        const val = no_hp.value.trim();
+        let msg = "";
+
+        if (val === "") msg = "No HP wajib diisi";
+        else if (!/^[0-9]+$/.test(val)) msg = "No HP hanya boleh angka";
+        else if (val.length < 10) msg = "Minimal 10 digit";
+        else if (val.length > 13) msg = "Maksimal 13 digit";
+
+        showError("err_no_hp", msg);
+    }
+
+    function validateAlamat() {
+        const val = alamat.value.trim();
+        showError("err_alamat", val === "" ? "Alamat wajib diisi" : "");
+    }
+
+    function validateFoto() {
+        const file = foto.files.length;
+        showError("err_foto", file === 0 ? "Foto wajib diupload" : "");
+    }
+
+    // Event listener real-time
+    nama.addEventListener("input", validateNama);
+    sekolah.addEventListener("input", validateSekolah);
+    jurusan.addEventListener("change", validateJurusan);
+    no_hp.addEventListener("input", validateNoHp);
+    alamat.addEventListener("input", validateAlamat);
+    foto.addEventListener("change", validateFoto);
+
+});
+</script>
+
+</body>
+</html>
